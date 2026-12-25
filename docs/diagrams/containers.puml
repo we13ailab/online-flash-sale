@@ -1,0 +1,34 @@
+@startuml
+!include <C4/C4_Container>
+title Quickdrop - Container view
+Person(shopper, "Shopper", "Browses and checks out flash sale offers")
+System_Boundary(quickdrop, "Quickdrop") {
+  Container(store, "Storefront", "Web UI", "Displays sales and checkout status")
+  Container(gateway, "Gateway", "Spring", "Authenticates, routes and limits admission")
+  Container(catalog, "Catalog", "Spring Boot", "Publishes offers and serves catalog reads")
+  Container(orders, "Orders", "Spring Boot", "Owns order status and the checkout saga")
+  Container(stock, "Inventory", "Spring Boot", "Owns quotas, holds and buyer eligibility")
+  Container(payments, "Payments", "Spring Boot", "Owns payment simulation and reconciliation")
+  Container(events, "Messaging", "Kafka", "Carries commands and domain events")
+  ContainerDb(mysql, "Service schemas", "MySQL", "Separately owned catalog, order, inventory and payment schemas")
+  ContainerDb(redis, "Cache and admission", "Redis", "Read projections and rate limit state")
+}
+Rel(shopper, store, "Browses and checks out", "HTTPS")
+Rel(store, gateway, "Calls public APIs", "HTTPS/JSON")
+Rel(gateway, catalog, "Retrieves offers", "HTTP/JSON")
+Rel(gateway, orders, "Creates checkouts and reads status", "HTTP/JSON")
+Rel(gateway, redis, "Counts admissions")
+Rel(catalog, redis, "Caches read projections")
+Rel(catalog, mysql, "Owns catalog schema")
+Rel(orders, mysql, "Owns orders schema")
+Rel(stock, mysql, "Owns inventory schema")
+Rel(payments, mysql, "Owns payments schema")
+Rel(catalog, events, "Publishes offers")
+Rel(events, catalog, "Delivers projection events")
+Rel(orders, events, "Sends commands")
+Rel(events, orders, "Delivers checkout outcomes")
+Rel(events, stock, "Delivers offers and inventory commands")
+Rel(stock, events, "Publishes stock outcomes")
+Rel(events, payments, "Delivers payment commands")
+Rel(payments, events, "Publishes payment outcomes")
+@enduml

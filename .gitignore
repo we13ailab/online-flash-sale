@@ -1,0 +1,43 @@
+# Java and Maven
+target/
+**/target/
+.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+replay_pid*
+
+# IDEs and local tooling
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.yaml
+application-local.properties
+
+# Local runtime data and test output
+data/
+logs/
+*.log
+reports/
+results/
+jmeter-results*.jtl
+jmeter-report/
+playwright-report/
+test-results/
+
+# Local Node tooling
+node_modules/
+npm-debug.log*

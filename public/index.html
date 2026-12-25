@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf8f7">
+  <title>Quickdrop — Flash Sale</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="top shell">
+      <a class="brand" href="#" aria-label="Quickdrop storefront"><span aria-hidden="true">ϟ</span> quickdrop<span class="dot">.</span></a>
+      <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search deals…" aria-label="Search deals"></label>
+      <nav aria-label="Main navigation"><button id="ops" class="quiet">Operations</button><button id="orders" class="outline">Orders <span id="order-count">0</span></button></nav>
+    </div>
+  </header>
+  <main class="shell" id="store">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="live"><span></span> <span id="sale-label">FLASH SALE LIVE</span></p>
+        <h1 id="hero-title">The Flash<br>Drop<span>.</span></h1>
+        <p>Big savings on everyday tech.<br>Grab your favorites while stock lasts.</p>
+        <div class="hero-actions">
+          <a class="button" href="#deals">Shop the drop <span aria-hidden="true">↗</span></a>
+          <div class="countdown"><small>SALE ENDS IN</small><strong id="sale-clock" aria-label="Time left in sale">00:00:00</strong></div>
+        </div>
+      </div>
+    </section>
+    <section id="deals" class="deals" aria-labelledby="deals-title">
+      <div class="section-heading">
+        <div><h2 id="deals-title">Today’s deals</h2><p>Limited quantities · One per shopper</p></div>
+        <span id="result-count"></span>
+      </div>
+      <div class="filters" id="filters" aria-label="Product categories"></div>
+      <div class="grid" id="products"></div>
+    </section>
+  </main>
+  <main class="shell operations" id="operations" hidden>
+    <div class="section-heading"><div><p class="eyebrow">OPERATIONS PREVIEW</p><h1>Flash sale dashboards</h1><p>Sample telemetry for the planned Grafana boards.</p></div><button id="back" class="outline">Back to store</button></div>
+    <div class="filters" id="boards" aria-label="Dashboard boards"></div>
+    <section class="board" id="board"></section>
+  </main>
+  <footer class="shell footer"><span>Quickdrop · Flash sale demo</span><button id="controls" class="quiet">Demo controls</button></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <button class="close" aria-label="Close dialog">×</button>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="notice" class="notice" role="status"></div>
+</body>
+</html>

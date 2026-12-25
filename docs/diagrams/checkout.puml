@@ -1,0 +1,59 @@
+@startuml
+title Checkout - Confirmation or compensated cancellation
+autonumber
+actor Shopper
+boundary Gateway
+participant Orders
+queue Kafka
+participant Inventory
+participant Payments
+
+Shopper -> Gateway: POST checkout with idempotency key
+Gateway -> Orders: Authenticated checkout
+Orders -> Orders: Persist order and Reserve command
+Orders --> Gateway: 202 and status URL
+Gateway --> Shopper: 202 and status URL
+Orders ->> Kafka: Reserve via outbox
+Kafka ->> Inventory: Reserve
+Inventory -> Inventory: Atomically hold unit and attach buyer eligibility
+Inventory ->> Kafka: HoldGranted
+Kafka ->> Orders: HoldGranted with price and deadline
+Shopper -> Gateway: POST payment
+Gateway -> Orders: Request simulated payment
+Orders ->> Kafka: Pay
+Kafka ->> Payments: Pay
+Payments -> Payments: Authorize and capture with stable operation keys
+Payments ->> Kafka: CaptureSucceeded or unknown outcome
+opt Shopper requests cancellation
+  Shopper -> Gateway: POST cancel
+  Gateway -> Orders: Request abort
+end
+alt Commit wins before deadline
+  Kafka ->> Orders: CaptureSucceeded
+  Orders -> Orders: Persist commit decision
+  Orders ->> Kafka: CommitHold
+  Kafka ->> Inventory: CommitHold
+  Inventory ->> Kafka: HoldCommitted
+  Kafka ->> Orders: HoldCommitted
+  Orders -> Orders: Mark confirmed
+else Cancel or expiry wins
+  Orders -> Orders: Persist abort decision
+  par Inventory compensation
+    Orders ->> Kafka: ReleaseHold
+    Kafka ->> Inventory: ReleaseHold
+    Inventory ->> Kafka: Released or fenced
+    Kafka ->> Orders: Inventory resolved
+  else Payment compensation
+    Orders ->> Kafka: CompensatePayment
+    Kafka ->> Payments: CompensatePayment
+    Payments -> Payments: Fence, reconcile and void or refund
+    Payments ->> Kafka: Payment resolved
+    Kafka ->> Orders: Payment resolved
+  end
+  Orders -> Orders: Mark cancelled or expired
+end
+Shopper -> Gateway: GET order
+Gateway -> Orders: Read durable status
+Orders --> Gateway: Order status
+Gateway --> Shopper: Order status
+@enduml
