@@ -51,3 +51,47 @@ Late capture         -> Payments reconciles and refunds before settlement
 
 GET order -> Orders returns latest durable decision and progress
 ```
+
+## Phase 2 platform
+
+See [local platform setup](../README.md#local-platform), [its design](ARCHITECTURE.md#phase-2-local-platform), [deployment](diagrams/platform-deployment.puml), and [startup and authentication](diagrams/platform-startup.puml). The diagrams above this section describe planned checkout behavior.
+
+```text
+Developer -> Compose -> MySQL -> initialize schemas and accounts on empty volume
+                       MySQL -> authenticated SQL check -> Compose starts apps
+Catalog / Inventory / Orders / Payments -> own schema -> Flyway + DB readiness
+Developer -> loopback Gateway -> GET /api/session -> 200 with demo ID or 401
+Gateway -> Catalog / Orders -> configured GET paths for future API handlers
+Dependencies profile -> Redis, Kafka
+Observability profile -> Grafana -> Prometheus -> all five actuator metrics
+```
+
+The [platform smoke](../scripts/platform-smoke) builds each service independently, starts a fresh Compose project, checks readiness and authentication, verifies migrations and schema grants inside MySQL, restarts the services and dependencies, and checks them again. It also checks Grafana health and confirms all five Prometheus targets are up. It removes the temporary project, volumes, locally built images, and credentials on exit. [CI](../.github/workflows/platform.yml) uses the same smoke entry point.
+
+Verified on 26 December 2026 with Java 21, Docker Engine 29.9.3, and the pinned MySQL 8.4 image. The Maven reactor build passed for all five applications. The isolated Compose smoke passed before and after restart. PlantUML 1.2025.10 accepted the handoff diagram sources. The smoke covers platform wiring and has no load measurements.
+
+Validate the diagram sources with PlantUML 1.2025.10 and its bundled C4 library.
+
+```sh
+java -jar plantuml-1.2025.10.jar -checkonly docs/diagrams/*.puml
+```
+
+## Browser mock shopper flow
+
+The [shopper sequence](diagrams/mock-shopper-flow.puml) covers the static storefront served by the local Node entry point. Hash navigation supports direct links and refresh. The browser checks the local sale schedule and simulated delivery serviceability before saving a reservation with its quoted price, estimate, and five-minute deadline. Existing browser orders retain their checkout status. Confirmed orders without tracking history start at Processed.
+
+```text
+Shopper -> Deal listing -> Product details -> Check pincode for demo estimate
+  Scheduled -> countdown, Buy now disabled
+  Ended / sold out -> status, Buy now disabled
+  Live + stock + serviceable pincode -> browser stores hold -> Payment
+    Approved -> Confirmation -> My orders -> Tracking
+    Delayed -> pending -> simulated approval, cancellation or expiry
+    Declined / timed out / cancelled / expired -> Orders status
+Demo controls -> advance confirmed shipments one step per click
+  Processed -> Picked up -> Out for delivery -> Delivered
+```
+
+The mock uses synthetic delivery estimates, payment outcomes, and shipping events. See the [local prototype instructions](../README.md#local-prototype) for a reproducible walkthrough.
+
+A headless Chromium walkthrough at a 390 px viewport passed the scheduled-to-live transition, sold-out gating, pincode validation, refresh and delayed approval, all four tracking milestones, footer, hold expiry, and cancellation. The page fit the viewport without horizontal overflow on the tracking screen.

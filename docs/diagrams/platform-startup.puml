@@ -1,0 +1,31 @@
+@startuml
+title Quickdrop - Phase 2 startup and demo authentication
+actor Developer
+participant "Docker Compose" as Compose
+database MySQL
+participant "Owning service (x4)" as Service
+participant Gateway
+Developer -> Compose: up --build --wait
+Compose -> MySQL: Start server
+alt Fresh MySQL volume
+    MySQL -> MySQL: Create four schemas and schema-scoped users
+else Existing MySQL volume
+    MySQL -> MySQL: Open existing data
+end
+Compose -> MySQL: Authenticated SQL health probe
+Compose -> Service: Start after MySQL is healthy
+Service -> MySQL: Flyway migrate or validate own schema
+Compose -> Service: Readiness probe includes database
+Compose -> Gateway: Readiness probe
+alt Ready
+    Compose --> Developer: Services ready
+else Startup error
+    Compose --> Developer: Unhealthy service or bounded wait expires
+end
+Developer -> Gateway: GET /api/session
+alt Valid demo credentials
+    Gateway --> Developer: 200 with stable synthetic shopper ID
+else Missing or invalid credentials
+    Gateway --> Developer: 401
+end
+@enduml

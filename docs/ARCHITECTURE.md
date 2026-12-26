@@ -43,3 +43,11 @@ Use monotonic decisions and state guards on every transition. A scheduler on Ord
 ## Path to larger sales
 
 Cache product content at the edge and prewarm sale projections. Apply paced admission and a waiting room per hot sale before scaling write traffic. Scale stateless replicas within a measured connection budget. A single hot inventory row remains a throughput bound. If measurements warrant stock partitioning, assign disjoint quotas to inventory buckets and route allocation across them while keeping buyer deduplication globally authoritative. Rebalance quotas with fenced, audited transfers. Keep multi-region stock ownership single-writer per partition until ownership and failover semantics are explicitly designed and tested.
+
+## Phase 2 local platform
+
+The local deployment runs five independently packaged Java 21 applications with Spring Boot 4.2.1 and Spring Cloud 2026.0.1. The loopback gateway provides the platform's synthetic shopper session endpoint. It accepts HTTP Basic for the generated local credential and returns the stable `demo-shopper` identifier. Gateway route predicates cover catalog and order reads, with credentials stripped before proxying. Catalog, inventory, order, and payment business handlers are future phases. Gateway proxy budgets are two seconds to connect and three seconds to read.
+
+MySQL initializes a schema and credential for each data-owning service on first boot. The gateway is stateless. Each service's Flyway V1 creates and seeds `service_metadata` with its service identifier. Readiness probes for those four services include JDBC, while liveness tracks the application. Each JDBC pool has a maximum of five connections. The smoke reset rebuilds fixtures from an empty, temporary volume.
+
+The optional dependencies profile starts Redis and single-node KRaft Kafka on the internal Compose network. The optional observability profile starts Prometheus and Grafana with loopback ports. Prometheus scrapes the five service endpoints. Checkout workflows, message publication and consumption, sale fixtures, production identity, and dashboard behavior are delivered by subsequent phases.

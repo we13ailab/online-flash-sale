@@ -4,12 +4,37 @@ spring:
   threads:
     virtual:
       enabled: true
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 3s
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: catalog-read
+              uri: ${CATALOG_URL:http://catalog:8080}
+              predicates:
+                - Method=GET
+                - Path=/api/sales/current,/api/products/{sku}
+              filters:
+                - RemoveRequestHeader=Authorization
+            - id: orders-read
+              uri: ${ORDERS_URL:http://orders:8080}
+              predicates:
+                - Method=GET
+                - Path=/api/orders/{id}
+              filters:
+                - RemoveRequestHeader=Authorization
 management:
   endpoints:
     web:
       exposure:
         include: health,info,prometheus
   endpoint:
+    gateway:
+      access: none
     health:
       probes:
         enabled: true

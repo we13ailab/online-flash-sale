@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+work_dir=$(mktemp -d)
+trap 'rm -rf -- "$work_dir"' EXIT
+project="quickdrop-smoke-${work_dir##*.}"
+project=${project,,}
+env_file="$work_dir/platform.env"
+scripts/local-env "$env_file"
+set -a
+source "$env_file"
+set +a
+compose=(docker compose --env-file "$env_file" --project-name "$project" --profile dependencies --profile observability)
+export GATEWAY_PORT=0 PROMETHEUS_PORT=0 GRAFANA_PORT=0
+
+cleanup() {
+    local status=$?
+    if (( status != 0 )); then
+        "${compose[@]}" ps >&2 || true
+        "${compose[@]}" logs --tail 50 >&2 || true
+    fi
+    if ! "${compose[@]}" down --volumes --remove-orphans --rmi local; then
+        printf 'Could not clean up Compose project %s\n' "$project" >&2
+        if (( status == 0 )); then status=1; fi
+    fi
+    rm -rf -- "$work_dir"
+    exit "$status"
+}
+trap cleanup EXIT
+
+"${compose[@]}" up --build --wait --wait-timeout 240
+check_platform() {
+    local gateway_url
+    gateway_url="http://$("${compose[@]}" port gateway 8080)"
+    curl --fail --silent --show-error --max-time 5 "$gateway_url/actuator/health/readiness" >/dev/null
+    [[ $(curl --silent --show-error --max-time 5 --output /dev/null --write-out '%{http_code}' "$gateway_url/api/session") == 401 ]]
+    [[ $(curl --silent --show-error --max-time 5 --user demo-shopper:invalid --output /dev/null --write-out '%{http_code}' "$gateway_url/api/session") == 401 ]]
+    [[ $(curl --fail --silent --show-error --max-time 5 --user "demo-shopper:$SHOPPER_PASSWORD" "$gateway_url/api/session") == '{"shopperId":"demo-shopper"}' ]]
+
+    "${compose[@]}" exec -T mysql bash -ec '
+        for service in catalog inventory orders payments; do
+            key="QUICKDROP_${service^^}_DB_PASSWORD"
+            query=(mysql --protocol=TCP -h127.0.0.1 "--user=quickdrop_$service" --batch --skip-column-names)
+            export MYSQL_PWD="${!key}"
+            schema="quickdrop_$service"
+            [[ $("${query[@]}" "$schema" -e "SELECT metadata_value FROM service_metadata") == "quickdrop-$service" ]]
+            [[ $("${query[@]}" "$schema" -e "SELECT COUNT(*) FROM flyway_schema_history WHERE version = 1 AND success = 1") == 1 ]]
+            for other in catalog inventory orders payments; do
+                if [[ "$other" != "$service" ]] && "${query[@]}" "quickdrop_$other" -e "SELECT 1" >/dev/null 2>&1; then
+                    printf "%s unexpectedly has access to %s\n" "$service" "$other" >&2
+                    exit 1
+                fi
+            done
+        done
+    '
+}
+
+check_platform
+grafana_url="http://$("${compose[@]}" port grafana 3000)"
+prometheus_url="http://$("${compose[@]}" port prometheus 9090)"
+curl --fail --silent --show-error --max-time 5 --retry 15 --retry-delay 2 --retry-all-errors \
+    "$grafana_url/api/health" >/dev/null
+for attempt in {1..15}; do
+    metrics=$(curl --fail --silent --show-error --max-time 5 --get \
+        --data-urlencode 'query=sum(up{job="quickdrop"}) == bool 5' "$prometheus_url/api/v1/query" || true)
+    if [[ "$metrics" == *',"1"]'* ]]; then
+        break
+    fi
+    sleep 2
+done
+[[ "$metrics" == *',"1"]'* ]]
+
+"${compose[@]}" restart mysql redis kafka gateway catalog inventory orders payments
+"${compose[@]}" up --wait --wait-timeout 240
+check_platform
+printf 'Platform smoke passed before and after restart.\n'

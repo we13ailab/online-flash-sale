@@ -1,6 +1,6 @@
 # Flash Sale implementation plan
 
-Approved baseline · Phase 1 complete. The accepted scope is the documentation and interactive storefront mock. Phase 2 platform setup is now active. The mock direction is approved. Scope decisions are recorded in [phase decisions](docs/PHASE-DECISIONS.md).
+Approved baseline · Phases 1 and 2 are complete. The storefront mock is approved and the local platform passed its startup and restart checks. Phase 3 covers catalog reads and inventory correctness. Scope decisions are recorded in [phase decisions](docs/PHASE-DECISIONS.md).
 
 ## Platform
 

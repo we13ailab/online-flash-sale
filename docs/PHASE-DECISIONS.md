@@ -16,6 +16,10 @@ The five-minute hold, one SKU per checkout, local performance targets, service b
 
 ## Phase 2 · Platform
 
-Status · In progress. Local environment checks found Java 25, Maven 3.9.12, Docker CLI 29.9.3, and no access to Docker's Unix socket. Current Spring Boot documentation reports 4.2.0 stable and supports Java 17 through 27. Boot virtual thread execution requires Java 21 or later and `spring.threads.virtual.enabled=true`. Sources: [Spring Boot system requirements](https://docs.spring.io/spring-boot/system-requirements.html), [task execution and scheduling](https://docs.spring.io/spring-boot/reference/features/task-execution-and-scheduling.html).
+Status · Complete. The platform pins Java 21, Maven Wrapper 3.9.16, and Spring Boot 4.2.1 with Spring Cloud 2026.0.1. The five service packages build with Java 21. [Spring Cloud release train](https://docs.spring.io/spring-cloud-release/reference/)
 
-Phase exit criteria remain a clean local Compose startup, service readiness, clean migrations and deterministic seed/reset. Docker-dependent checks remain blocked until the environment provides a working Docker daemon. Use the Java 21 toolchain regardless of the host's Java 25 runtime.
+The isolated Compose smoke check passed from a fresh MySQL volume and after restart on Docker Engine 29.9.3. It verified the synthetic shopper identity, schema access boundaries and one metadata row per owning schema. The [phase handoff](DESIGN-HANDOFF.md#phase-2-platform) records the checks.
+
+## Phase 3 · Catalog and inventory
+
+Start with versioned offers and a catalog read API through the gateway. Keep effective price, stock counters and reservation decisions in Inventory. Reserve, commit and release use durable operation identities, MySQL time and transactional state transitions. Report overdue holds for reconciliation. Release held stock after an authorized abort decision so expiry cannot reverse a winning commit. Before opening the checkout saga phase, verify duplicate operations, conflicting payloads, stock conservation and competing transitions on real MySQL.

@@ -1,0 +1,32 @@
+@startuml
+!include <C4/C4_Deployment>
+title Quickdrop - Phase 2 local platform deployment
+Person(operator, "Developer", "Starts Compose and exercises the demo gateway")
+Deployment_Node(host, "Local Docker host", "Compose") {
+  Deployment_Node(network, "Quickdrop project network", "Docker bridge") {
+    Container(gateway, "Gateway", "Java 21 / Spring Boot", "Authenticates the demo shopper and routes allowed reads")
+    Container(catalog, "Catalog", "Java 21 / Spring Boot", "Catalog skeleton")
+    Container(inventory, "Inventory", "Java 21 / Spring Boot", "Inventory skeleton")
+    Container(orders, "Orders", "Java 21 / Spring Boot", "Orders skeleton")
+    Container(payments, "Payments", "Java 21 / Spring Boot", "Payments skeleton")
+    ContainerDb(mysql, "MySQL", "MySQL 8.4", "Four schemas on one persistent volume")
+    Container(redis, "Redis", "Dependencies profile", "Local cache infrastructure")
+    Container(kafka, "Kafka", "Dependencies profile", "Local single-node KRaft broker")
+    Container(prom, "Prometheus", "Observability profile", "Scrapes all five JVM services")
+    Container(grafana, "Grafana", "Observability profile", "Queries Prometheus")
+  }
+}
+Rel(operator, gateway, "Checks readiness and demo identity", "HTTP / loopback")
+Rel(gateway, catalog, "Routes catalog reads", "HTTP")
+Rel(gateway, orders, "Routes status reads", "HTTP")
+Rel(catalog, mysql, "Migrates and probes catalog only", "JDBC")
+Rel(inventory, mysql, "Migrates and probes inventory only", "JDBC")
+Rel(orders, mysql, "Migrates and probes orders only", "JDBC")
+Rel(payments, mysql, "Migrates and probes payments only", "JDBC")
+Rel(prom, gateway, "Scrapes", "HTTP")
+Rel(prom, catalog, "Scrapes", "HTTP")
+Rel(prom, inventory, "Scrapes", "HTTP")
+Rel(prom, orders, "Scrapes", "HTTP")
+Rel(prom, payments, "Scrapes", "HTTP")
+Rel(grafana, prom, "Queries", "HTTP")
+@enduml
