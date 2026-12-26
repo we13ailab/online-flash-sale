@@ -27,6 +27,7 @@ References. [Spring Boot requirements](https://docs.spring.io/spring-boot/system
 4. **Build the checkout saga.** Add order orchestration, payment simulator, Kafka topics, transactional outbox and inbox tables, delivery retries, status queries, cancellation and reconciliation. Verify that state and outbox rows commit together, and that crash-before/after-publish, duplicate delivery, replay, and lost-provider-response paths converge before connecting the UI.
 5. **Integrate storefront and operations.** Use server timestamps, secure identity, order polling with backoff, protected demo controls, provisioned dashboards and alert rules. Verify mobile and keyboard flows end to end.
 6. **Exercise and document.** Run reproducible load and failure suites, record observed capacity, tune resources, and publish local operating, recovery, and replay procedures.
+7. **Deploy to local EKS with Floci.** After phase 6, create a dedicated deployment branch. Run Floci in Docker with its local EKS implementation, package the five services and dependencies with Helm charts, and deploy dev, qa, and prod profiles into matching namespaces. Verify clean installs, upgrades, rollback, readiness, data and credential separation, and the checkout smoke path in each namespace. Record the pinned Floci, k3s, Helm, and image versions and document the local setup and teardown.
 
 ## Load and failure test matrix
 
@@ -66,6 +67,7 @@ Implement one numbered milestone per approved phase and verify its exit conditio
 | 5a · Storefront | Browser smoke covering reserve, resume, simulate payment, and cancel |
 | 5b · Grafana | Provision the boards below, verify one real query per data source, and exercise one firing and resolved alert |
 | 6 · Load and operations | One reproducible JMeter burst with invariant checks and one recovery drill initially. Add ramp/soak cases as the workload warrants |
+| 7 · Local EKS deployment | On a dedicated branch, Helm lint and template checks, Floci EKS cluster startup, dev/qa/prod namespace installs, checkout smoke in each, upgrade and rollback, and namespace isolation checks |
 
 ### Grafana board deliverables for phase 5b
 

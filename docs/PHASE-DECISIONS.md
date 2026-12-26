@@ -23,3 +23,7 @@ The isolated Compose smoke check passed from a fresh MySQL volume and after rest
 ## Phase 3 · Catalog and inventory
 
 Start with versioned offers and a catalog read API through the gateway. Keep effective price, stock counters and reservation decisions in Inventory. Reserve, commit and release use durable operation identities, MySQL time and transactional state transitions. Report overdue holds for reconciliation. Release held stock after an authorized abort decision so expiry cannot reverse a winning commit. Before opening the checkout saga phase, verify duplicate operations, conflicting payloads, stock conservation and competing transitions on real MySQL.
+
+## Phase 7 · Local EKS deployment
+
+The user added a final deployment phase after the local application, observability and load phases. Create a dedicated branch at that phase start for Floci in Docker, Helm charts, and Floci's Docker-backed local EKS implementation. Use dev, qa and prod application profiles with matching Kubernetes namespaces. Pin images and tools when the phase begins, and keep all three environments isolated on the local cluster. The phase acceptance gate includes install, upgrade, rollback, checkout smoke and namespace separation. [Floci project](https://github.com/floci-io/floci)
