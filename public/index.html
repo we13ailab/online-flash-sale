@@ -24,7 +24,7 @@
         <p>Big savings on everyday tech.<br>Grab your favorites while stock lasts.</p>
         <div class="hero-actions">
           <a class="button" href="#deals">Shop the drop <span aria-hidden="true">↗</span></a>
-          <div class="countdown"><small>SALE ENDS IN</small><strong id="sale-clock" aria-label="Time left in sale">00:00:00</strong></div>
+          <div class="countdown"><small id="sale-clock-label">SALE ENDS IN</small><strong id="sale-clock" aria-label="Time left in sale">00:00:00</strong></div>
         </div>
       </div>
     </section>
@@ -42,7 +42,12 @@
     <div class="filters" id="boards" aria-label="Dashboard boards"></div>
     <section class="board" id="board"></section>
   </main>
-  <footer class="shell footer"><span>Quickdrop · Flash sale demo</span><button id="controls" class="quiet">Demo controls</button></footer>
+  <main class="shell shopper-page" id="shopper-page" hidden></main>
+  <footer class="shell footer">
+    <div><strong>© <span id="footer-year"></span> Quickdrop</strong><br><span>Flash sale demo · Simulated payments &amp; tracking</span></div>
+    <span>Made with <span class="heart" role="img" aria-label="love">♥</span> by <strong class="credit">@we13ailab</strong></span>
+    <button id="controls" class="quiet">Demo controls</button>
+  </footer>
   <dialog id="dialog" aria-labelledby="dialog-title">
     <button class="close" aria-label="Close dialog">×</button>
     <div id="dialog-body"></div>

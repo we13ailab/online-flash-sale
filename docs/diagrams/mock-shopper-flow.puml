@@ -1,0 +1,30 @@
+@startuml
+title Quickdrop browser mock shopper flow
+actor Shopper
+participant "Browser storefront" as Storefront
+database "Browser local storage" as Storage
+
+Shopper -> Storefront: Open product details and check pincode
+Storefront --> Shopper: Specs, related deals, demo delivery estimate
+alt Live sale, stock and serviceable pincode
+  Shopper -> Storefront: Buy now
+  Storefront -> Storage: Save quote, estimate and five-minute hold
+  Storefront --> Shopper: Payment page
+  Shopper -> Storefront: Choose simulated outcome
+  alt Approved or delayed approval delivered while held
+    Storefront -> Storage: Confirm and record Processed
+    Storefront --> Shopper: Confirmation with Track order
+    Shopper -> Storefront: View tracking or advance via Demo controls
+    Storefront -> Storage: Read or advance tracking milestones
+    Storefront --> Shopper: Processed, Picked up, Out for delivery, Delivered
+  else Delayed approval still pending
+    Storefront -> Storage: Save payment pending
+    Storefront --> Shopper: Pending payment page
+  else Declined, timed out, cancelled or expired
+    Storefront -> Storage: Save outcome and free stock
+    Storefront --> Shopper: Show outcome in Orders
+  end
+else Scheduled, ended or sold out
+  Storefront --> Shopper: Disabled Buy now and sale status
+end
+@enduml
