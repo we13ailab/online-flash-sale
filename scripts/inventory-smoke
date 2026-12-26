@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Exercise an isolated, freshly seeded inventory service backed by MySQL."""
+
+import concurrent.futures
+import json
+import os
+import urllib.error
+import urllib.request
+
+BASE = os.environ.get("INVENTORY_URL", "http://127.0.0.1:8082") + "/internal/inventory"
+
+
+def get(path):
+    with urllib.request.urlopen(BASE + path, timeout=10) as response:
+        return json.load(response)
+
+
+def post(path, key, body=None):
+    request = urllib.request.Request(
+        BASE + path,
+        data=json.dumps(body).encode() if body is not None else b"",
+        headers={"Content-Type": "application/json", "Idempotency-Key": key},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            return response.status, json.load(response)
+    except urllib.error.HTTPError as error:
+        return error.code, None
+
+
+offer = get("/offers/watch")
+assert offer["available"] == offer["initial"] == 30, "Run against a fresh fixture"
+
+
+def attempt(index):
+    body = {
+        "reservationId": f"smoke-{index}",
+        "saleId": "flash-drop",
+        "sku": "watch",
+        "buyerId": f"smoke-buyer-{index}",
+    }
+    return post("/reservations", f"smoke-reserve-{index}", body)[0]
+
+
+with concurrent.futures.ThreadPoolExecutor(max_workers=20) as pool:
+    outcomes = list(pool.map(attempt, range(40)))
+
+assert outcomes.count(200) == 30, outcomes
+assert outcomes.count(410) == 10, outcomes
+offer = get("/offers/watch")
+assert (offer["available"], offer["held"], offer["committed"]) == (0, 30, 0), offer
+assert offer["initial"] == offer["available"] + offer["held"] + offer["committed"]
+
+body = {"reservationId": "smoke-0", "saleId": "flash-drop", "sku": "watch", "buyerId": "smoke-buyer-0"}
+assert post("/reservations", "smoke-reserve-0", body)[0] == 200
+assert post("/reservations", "smoke-reserve-0", {**body, "buyerId": "different"})[0] == 409
+
+assert post("/reservations/smoke-0/release", "smoke-release-0")[0] == 200
+assert post("/reservations/smoke-0/release", "smoke-release-0")[0] == 200
+assert post("/reservations", "smoke-reserve-40", {**body, "reservationId": "smoke-40"})[0] == 200
+offer = get("/offers/watch")
+assert offer["initial"] == offer["available"] + offer["held"] + offer["committed"]
+print("Inventory smoke passed: 30/40 holds, sold-out, replay, payload conflict, release, buyer refill, accounting.")

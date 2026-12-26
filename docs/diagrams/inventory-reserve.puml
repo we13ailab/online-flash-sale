@@ -1,0 +1,28 @@
+@startuml
+title Phase 3 - catalog read and inventory reservation
+actor Shopper
+participant Gateway
+participant Catalog
+participant Inventory
+database "Catalog MySQL" as CatalogDB
+database "Inventory MySQL" as InventoryDB
+
+Shopper -> Gateway: GET /api/products/{sku}
+Gateway -> Catalog: Route public read
+Catalog -> Inventory: GET /internal/inventory/offers/{sku}
+Inventory -> InventoryDB: Read authoritative price, schedule, stock
+Inventory --> Catalog: Offer with server time
+Catalog -> CatalogDB: Read product content
+Catalog --> Shopper: Product, availability estimate and sale state
+
+participant "Order orchestrator (Phase 4)" as Orders
+Orders -> Inventory: POST reservation with operation ID
+Inventory -> InventoryDB: Lock sale SKU and check operation replay
+alt Live, stock and eligible buyer
+    Inventory -> InventoryDB: Decrement available, increment held
+    Inventory -> InventoryDB: Insert reservation and operation in one transaction
+    Inventory --> Orders: Hold, quote and five-minute deadline
+else Sold out, closed sale or active buyer
+    Inventory --> Orders: Business rejection
+end
+@enduml

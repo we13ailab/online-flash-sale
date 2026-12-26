@@ -22,7 +22,11 @@ The isolated Compose smoke check passed from a fresh MySQL volume and after rest
 
 ## Phase 3 · Catalog and inventory
 
-Start with versioned offers and a catalog read API through the gateway. Keep effective price, stock counters and reservation decisions in Inventory. Reserve, commit and release use durable operation identities, MySQL time and transactional state transitions. Report overdue holds for reconciliation. Release held stock after an authorized abort decision so expiry cannot reverse a winning commit. Before opening the checkout saga phase, verify duplicate operations, conflicting payloads, stock conservation and competing transitions on real MySQL.
+Status · Complete. The catalog read API combines its own product content with Inventory's effective price, schedule, stock estimate and server time. Inventory owns the counters, five-minute reservations, operation replay, commit, release and overdue-hold report. MySQL 8.4 checks verified 30 holds and 10 sold-out results under 40 competing buyers, same-key replay and conflict, buyer refill, and competing commit and release. Inventory waits for an Orders decision before releasing overdue holds. The [handoff](DESIGN-HANDOFF.md#phase-3-catalog-and-inventory) records the contract and verification.
+
+## Phase 4 · Checkout saga
+
+Status · In progress. Orders will own the durable decision and first outbox command. Inventory and Payments will consume idempotent commands, record their effects and inbox entries in one transaction, and publish replies through local outboxes. Resolve uncertain provider results before marking cancellation or expiry terminal.
 
 ## Phase 7 · Local EKS deployment
 

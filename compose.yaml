@@ -103,6 +103,7 @@ services:
     <<: *database-app
     build: { context: ., dockerfile: services/catalog/Dockerfile }
     environment:
+      INVENTORY_URL: http://inventory:8080
       DB_URL: jdbc:mysql://mysql:3306/quickdrop_catalog?sslMode=DISABLED&allowPublicKeyRetrieval=true&connectTimeout=3000&socketTimeout=5000
       DB_PASSWORD: ${CATALOG_DB_PASSWORD:?Run scripts/local-env}
   inventory:

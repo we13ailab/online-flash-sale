@@ -76,6 +76,21 @@ Validate the diagram sources with PlantUML 1.2025.10 and its bundled C4 library.
 java -jar plantuml-1.2025.10.jar -checkonly docs/diagrams/*.puml
 ```
 
+## Phase 3 catalog and inventory
+
+The [inventory sequence](diagrams/inventory-reserve.puml) describes the implemented catalog read and inventory reserve path. See [Phase 3 architecture](ARCHITECTURE.md#phase-3-catalog-and-inventory) for table ownership, lock order, contracts and deferred saga work.
+
+```text
+GET product -> Gateway -> Catalog -> Inventory offer + server clock
+                              -> Catalog content -> shopper response
+Reserve -> lock sale SKU -> check operation, clock, stock and buyer
+        -> update counters + hold + operation in one MySQL transaction
+Commit/release -> lock sale SKU then reservation -> one state transition
+Overdue hold -> report to Orders for the Phase 4 decision
+```
+
+Verified on 26 December 2026 with Java 21 and MySQL 8.4 on an isolated local fixture. The catalog product API returned the authoritative ₹2,499 headphones price and live sale window. A 40-buyer synchronized HTTP run against 30 watches produced 30 holds and 10 sold-out responses. Inventory remained `30 = 0 available + 30 held + 0 committed`. Same-key replay, different-payload conflict, active buyer conflict, competing commit and release, release replay, and buyer eligibility refill passed. Run `python3 scripts/inventory-smoke` against a freshly seeded inventory service to repeat the stock check. These are functional checks, not capacity measurements.
+
 ## Browser mock shopper flow
 
 The [shopper sequence](diagrams/mock-shopper-flow.puml) covers the static storefront served by the local Node entry point. Hash navigation supports direct links and refresh. The browser checks the local sale schedule and simulated delivery serviceability before saving a reservation with its quoted price, estimate, and five-minute deadline. Existing browser orders retain their checkout status. Confirmed orders without tracking history start at Processed.
